@@ -8,10 +8,14 @@ export default async function handler(req, res) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) return res.status(500).json({ error: "ANTHROPIC_API_KEY not set." });
 
-  const { topic, paramString } = req.body;
+  const { topic, paramString = "" } = req.body;
+  const isV9 = /--v 9(\s|$)/.test(paramString);
+  const styleNote = isV9
+    ? "Write for Midjourney V9: natural flowing sentences, no keyword stacking. V9 follows long, detailed prompts well, so be thorough about subject, setting, lighting, mood, camera style and composition. Do not use :: multi-prompt weights."
+    : "Use natural descriptive language (V7 style). Specify subject, setting, lighting, mood, camera style, composition.";
   const prompt = `You are an expert Midjourney prompt engineer for stock photography. Create a highly detailed professional prompt for: "${topic}"
 
-Use natural descriptive language (V7 style). Specify subject, setting, lighting, mood, camera style, composition. Optimise for commercial stock photography.
+${styleNote} Optimise for commercial stock photography. Only use the parameters already given in the parameter string; do not add or change any.
 
 Return ONLY valid JSON, no markdown:
 {"prompt":"detailed prompt here ${paramString}","variations":["variation 1 ${paramString}","variation 2 ${paramString}"],"tips":"one quick tip for best results"}`;

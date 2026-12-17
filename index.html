@@ -143,11 +143,21 @@ header{display:flex;align-items:center;justify-content:space-between;padding:1re
       <div class="param-row">
         <span class="param-label">Version</span>
         <select class="param-select" id="p-version">
-          <option value="7">v7 - default best</option>
-          <option value="6.1">v6.1 - previous</option>
+          <option value="9">v9 - default best</option>
+          <option value="8.2">v8.2 - previous</option>
+          <option value="7">v7 - older</option>
+          <option value="6.1">v6.1 - legacy</option>
           <option value="6">v6 - legacy</option>
+          <option value="niji 8">niji 8 - anime</option>
           <option value="niji 7">niji 7 - anime</option>
           <option value="draft">draft - fast test</option>
+        </select>
+      </div>
+      <div class="param-row">
+        <span class="param-label">Thinking</span>
+        <select class="param-select" id="p-thinking">
+          <option value="false">Off</option>
+          <option value="true">On (v9 only, slower)</option>
         </select>
       </div>
       <div class="color-strip" style="background:linear-gradient(90deg,#ff6b6b,#ffd93d)"></div>
@@ -241,7 +251,9 @@ header{display:flex;align-items:center;justify-content:space-between;padding:1re
         <span class="param-label">Tile</span>
         <select class="param-select" id="p-tile">
           <option value="false">Off</option>
-          <option value="true">On seamless</option>
+          <option value="true">Both directions</option>
+          <option value="x">X only (v9)</option>
+          <option value="y">Y only (v9)</option>
         </select>
       </div>
       <button class="action-btn" id="genBtn" style="background:linear-gradient(135deg,#ff6bce,#ff6b6b)" onclick="generatePrompt()">Generate Prompt</button>
@@ -358,20 +370,37 @@ function buildParams() {
   var seed = document.getElementById("p-seed").value;
   var no = document.getElementById("p-no").value;
   var tile = document.getElementById("p-tile").value;
+  var thinking = document.getElementById("p-thinking").value;
   var params = [];
   if (ar) params.push("--ar " + ar);
-  if (version === "draft") { params.push("--draft"); } else if (version) { params.push("--v " + version); }
+  if (version === "draft") { params.push("--draft"); }
+  else if (version.indexOf("niji") === 0) { params.push("--" + version); }
+  else if (version) { params.push("--v " + version); }
+  if (thinking === "true" && version === "9") params.push("--thinking");
   if (style) params.push("--style " + style);
   if (stylize && stylize !== "100") params.push("--stylize " + stylize);
   if (chaos && chaos !== "0") params.push("--chaos " + chaos);
-  if (quality && quality !== "1") params.push("--q " + quality);
+  if (quality && quality !== "1" && version !== "9") params.push("--q " + quality);
   if (weird && weird !== "0") params.push("--weird " + weird);
   if (stop && stop !== "100") params.push("--stop " + stop);
   if (seed) params.push("--seed " + seed);
   if (no) params.push("--no " + no);
   if (tile === "true") params.push("--tile");
+  else if (tile === "x" || tile === "y") params.push("--tile " + tile);
   return params.join(" ");
 }
+
+function syncVersionUI() {
+  var isV9 = document.getElementById("p-version").value === "9";
+  var q = document.getElementById("p-quality");
+  var t = document.getElementById("p-thinking");
+  q.disabled = isV9;
+  q.title = isV9 ? "--q was removed in v9" : "";
+  t.disabled = !isV9;
+  if (!isV9) t.value = "false";
+}
+document.getElementById("p-version").addEventListener("change", syncVersionUI);
+syncVersionUI();
 
 function generatePrompt() {
   var topic = document.getElementById("topicInput").value.trim();
