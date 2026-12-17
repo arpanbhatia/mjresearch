@@ -15,10 +15,10 @@ export default async function handler(req, res) {
     : "Use natural descriptive language (V7 style). Specify subject, setting, lighting, mood, camera style, composition.";
   const prompt = `You are an expert Midjourney prompt engineer for stock photography. Create a highly detailed professional prompt for: "${topic}"
 
-${styleNote} Optimise for commercial stock photography. Only use the parameters already given in the parameter string; do not add or change any.
+${styleNote} Optimise for commercial stock photography. Do not write any Midjourney parameters (nothing starting with --) in the text: they are added automatically afterwards.
 
 Return ONLY valid JSON, no markdown:
-{"prompt":"detailed prompt here ${paramString}","variations":["variation 1 ${paramString}","variation 2 ${paramString}"],"tips":"one quick tip for best results"}`;
+{"prompt":"detailed prompt here","variations":["variation 1","variation 2"],"tips":"one quick tip for best results"}`;
 
   try {
     const response = await fetch("https://api.anthropic.com/v1/messages", {
@@ -31,7 +31,11 @@ Return ONLY valid JSON, no markdown:
     const raw = data.content?.[0]?.text || "";
     const match = raw.replace(/```json|```/g, "").trim().match(/\{[\s\S]*\}/);
     if (!match) throw new Error("No valid JSON returned");
-    return res.status(200).json(JSON.parse(match[0]));
+    const out = JSON.parse(match[0]);
+    const withParams = (t) => (String(t || "").split(/\s--[a-z]/i)[0].trim() + " " + paramString).trim();
+    out.prompt = withParams(out.prompt);
+    out.variations = (out.variations || []).map(withParams);
+    return res.status(200).json(out);
   } catch (err) {
     return res.status(500).json({ error: err.message || "Unknown error" });
   }

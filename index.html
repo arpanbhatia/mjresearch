@@ -417,6 +417,9 @@ function generatePrompt() {
     return r.json();
   }).then(function(data) {
     if (data.error) throw new Error(data.error);
+    var withParams = function(t) { return (String(t || "").split(/\s--[a-z]/i)[0].trim() + " " + paramString).trim(); };
+    data.prompt = withParams(data.prompt);
+    data.variations = (data.variations || []).map(withParams);
     renderPrompt(data);
   }).catch(function(e) {
     document.getElementById("promptOutput").innerHTML = "<div style='padding:2rem;color:#f87171;font-family:monospace'>Error: " + e.message + "</div>";
